@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modelagem de Dados - Conceitual, Lógico e Físico</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* --- VARIÁVEIS CSS PARA AS PALETAS DE CORES --- */
+        :root {
+            --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --bg-canvas: #ffffff;
+            --grid-color: #d5d5d5;
+            --text-main: #2c3e50;
+            --ent-bg: #ebf5fb; --ent-border: #2980b9;
+            --attr-bg: #fef9e7; --attr-border: #f39c12;
+            --rel-bg: #fdedec; --rel-border: #c0392b;
+            --line-color: #34495e; --card-bg: rgba(255, 255, 255, 0.9); --card-text: #c0392b;
+        }
+
+        body { font-family: var(--font-main); margin: 0; padding: 0; background-color: #f4f7f6; display: flex; flex-direction: column; height: 100vh; overflow: hidden; transition: font-family 0.3s; }
+
+        /* --- MENUS SUPERIORES (TABS PRINCIPAIS) --- */
+        .tabs-header { background-color: #1a252f; display: flex; padding: 0 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); z-index: 20; }
+        .tab-btn { background: transparent; color: #bdc3c7; border: none; padding: 15px 25px; cursor: pointer; font-size: 16px; font-weight: bold; border-bottom: 4px solid transparent; transition: all 0.3s; display: flex; align-items: center; gap: 8px; }
+        .tab-btn:hover { color: white; }
+        .tab-btn.active { color: #3498db; border-bottom-color: #3498db; }
+
+        /* --- ABAS DE MÚLTIPLOS PROJETOS --- */
+        .project-tabs-container { display: flex; background-color: #e0e6ed; padding: 8px 10px 0 10px; gap: 5px; overflow-x: auto; }
+        .proj-tab { background-color: #bdc3c7; color: #2c3e50; padding: 8px 15px; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 14px; font-weight: bold; border: 1px solid #95a5a6; border-bottom: none; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .proj-tab:hover { background-color: #d1d8e0; }
+        .proj-tab.active { background-color: #fff; border-color: #bdc3c7; margin-bottom: -1px; padding-bottom: 9px; box-shadow: 0 -2px 5px rgba(0,0,0,0.05); }
+        .proj-tab input { border: none; background: transparent; font-family: inherit; font-weight: bold; color: inherit; outline: none; width: 120px; }
+        .proj-tab .close-btn { color: #e74c3c; cursor: pointer; font-size: 14px; opacity: 0.6; }
+        .proj-tab .close-btn:hover { opacity: 1; }
+        .add-proj-btn { background: #3498db; color: white; border: none; padding: 8px 12px; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .add-proj-btn:hover { background: #2980b9; }
+
+        /* --- GESTÃO DE VISTAS (VIEWS) --- */
+        .view-container { display: none; flex-direction: column; flex-grow: 1; height: 100%; overflow: hidden; }
+        .view-container.active { display: flex; }
+
+        /* --- CONTROLES (BARRA DE FERRAMENTAS) --- */
+        #controls { background-color: #2c3e50; color: white; padding: 12px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 10; }
+        #controls input, #controls select { padding: 8px 12px; font-size: 13px; border: none; border-radius: 4px; outline: none; background-color: #fff; color: #2c3e50; font-family: 'Segoe UI', sans-serif; }
+        #controls input { width: 140px; }
+        #controls button { padding: 8px 12px; font-size: 13px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: background 0.3s, transform 0.1s; display: flex; align-items: center; gap: 5px; }
+        #controls button:active { transform: scale(0.98); }
+
+        .btn-adicionar { background-color: #3498db; color: white; } .btn-adicionar:hover { background-color: #2980b9; }
+        .btn-texto { background-color: #1abc9c; color: white; margin-left: 5px; } .btn-texto:hover { background-color: #16a085; }
+        .btn-colar { background-color: #f39c12; color: white; margin-left: 5px; } .btn-colar:hover { background-color: #e67e22; }
+        .btn-conectar { background-color: #9b59b6; color: white; margin-left: 10px; } .btn-conectar:hover { background-color: #8e44ad; }
+        .btn-conectar.ativo { background-color: #27ae60 !important; box-shadow: inset 0 3px 5px rgba(0,0,0,0.2); }
+        .btn-limpar { background-color: #7f8c8d; color: white; margin-left: auto;} .btn-limpar:hover { background-color: #95a5a6; }
+        .btn-salvar { background-color: #2ecc71; color: white; } .btn-salvar:hover { background-color: #27ae60; }
+        .btn-exportar { background-color: #34495e; color: white; } .btn-exportar:hover { background-color: #2c3e50; }
+        .btn-importar { background-color: #8e44ad; color: white; } .btn-importar:hover { background-color: #9b59b6; }
+        .btn-gerar { background-color: #e67e22; color: white; border: 2px solid #d35400; box-shadow: 0 0 10px rgba(230, 126, 34, 0.5); animation: pulse 2s infinite; } .btn-gerar:hover { background-color: #d35400; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .btn-tutorial { background-color: #f1c40f; color: #333; margin-left: 5px; } .btn-tutorial:hover { background-color: #f39c12; }
+
+        /* --- CANVAS COM ZOOM --- */
+        #canvas-wrapper {
+            flex-grow: 1; position: relative; overflow: auto; background-color: var(--bg-canvas); transition: background-color 0.3s;
+        }
+        #canvas-content {
+            position: absolute; top: 0; left: 0; width: 6000px; height: 6000px; 
+            background-image: radial-gradient(var(--grid-color) 1px, transparent 1px); background-size: 20px 20px;
+            transform-origin: top left; transition: transform 0.1s ease-out;
+        }
+
+        /* CONTROLO DE ZOOM */
+        .zoom-controls { position: fixed; bottom: 30px; right: 30px; background: rgba(255,255,255,0.9); padding: 8px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 8px; z-index: 100; border: 1px solid #bdc3c7; }
+        .zoom-controls button { background: #ecf0f1; border: 1px solid #bdc3c7; border-radius: 4px; padding: 5px 10px; cursor: pointer; font-weight: bold; color: #2c3e50; }
+        .zoom-controls button:hover { background: #bdc3c7; }
+        .zoom-controls span { font-weight: bold; font-family: monospace; width: 45px; text-align: center; color: #2c3e50; }
+
+        /* --- FORMAS GEOMÉTRICAS --- */
+        .shape { position: absolute; cursor: grab; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 14px; user-select: none; box-shadow: 2px 2px 5px rgba(0,0,0,0.2); transition: box-shadow 0.2s, transform 0.1s; z-index: 2; font-family: var(--font-main); color: var(--text-main); transform-origin: center center; }
+        .shape:hover { box-shadow: 4px 4px 10px rgba(0,0,0,0.3); }
+        .shape:active { cursor: grabbing; }
+        .shape-text { z-index: 1; word-wrap: break-word; max-width: 90px; }
+
+        .caixa-texto { width: auto; min-width: 150px; height: auto; min-height: 40px; background-color: transparent; border: 2px dashed transparent; color: var(--text-main); font-weight: bold; font-size: 16px; padding: 10px; box-shadow: none; justify-content: flex-start; }
+        .caixa-texto .shape-text { max-width: none; white-space: pre-wrap; text-align: left;}
+        .caixa-texto:hover { border-color: #bdc3c7; background-color: rgba(255,255,255,0.7); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        .cardinalidade-badge { position: absolute; background-color: var(--card-bg); color: var(--card-text); padding: 3px 6px; border-radius: 4px; font-family: var(--font-main); font-weight: bold; font-size: 12px; cursor: pointer; pointer-events: all; z-index: 5; box-shadow: 0 2px 4px rgba(0,0,0,0.15); transform: translate(-50%, -50%); border: 1px solid rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .cardinalidade-badge:hover { transform: translate(-50%, -50%) scale(1.1); background-color: #fff; border-color: #3498db; }
+
+        /* ENTIDADES */
+        .entidade { width: 120px; height: 60px; background-color: var(--ent-bg); border: 2px solid var(--ent-border); }
+        .entidade.forte { font-weight: bold; }
+        .entidade.fraca { border: 4px double var(--ent-border); font-weight: bold; }
+        .entidade.abstrata { border: 2px dashed var(--ent-border); font-style: italic; }
+        
+        /* ENTIDADE ASSOCIATIVA */
+        .entidade.associativa { width: 140px; height: 80px; background-color: var(--ent-bg); border: 2px solid var(--ent-border); font-weight: bold; display: flex; align-items: center; justify-content: center; }
+        .entidade.associativa .diamond-bg { position: absolute; width: 55px; height: 55px; background-color: transparent; border: 2px solid var(--ent-border); transform: rotate(45deg); z-index: 0; box-shadow: none; left: 50%; top: 50%; margin-left: -27.5px; margin-top: -27.5px;}
+        .entidade.associativa .shape-text { z-index: 1; }
+        
+        /* ATRIBUTOS */
+        .atributo { width: 60px; height: 30px; background-color: var(--attr-bg); border-radius: 50%; font-size: 11px; border: 2px solid var(--attr-border); }
+        .atributo.chave { font-weight: 900; }
+        .atributo.chave .shape-text { text-decoration: underline; }
+        .atributo.multivalorado { border: 4px double var(--attr-border); }
+        .atributo.derivado { border: 2px dashed var(--attr-border); }
+        
+        /* ATRIBUTO COMPOSTO (DINÂMICO) */
+        .atributo.composto { overflow: visible; }
+        .atributo.composto .sub-attr { min-width: 30px; padding: 2px 6px; height: 16px; background-color: var(--attr-bg); border: 2px solid var(--attr-border); border-radius: 12px; z-index: 10; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; cursor: pointer; white-space: nowrap; color: var(--text-main); transition: box-shadow 0.2s, border-color 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .atributo.composto .sub-attr:hover { box-shadow: 0 2px 5px rgba(0,0,0,0.3); border-color: #3498db; }
+
+        /* RELACIONAMENTOS */
+        .relacionamento { width: 120px; height: 120px; background-color: transparent; box-shadow: none; font-weight: bold; border: none;}
+        .relacionamento:hover { box-shadow: none; }
+        .diamond-bg { position: absolute; width: 80px; height: 80px; background-color: var(--rel-bg); transform: rotate(45deg); z-index: -1; box-shadow: 2px 2px 5px rgba(0,0,0,0.2); transition: all 0.2s; border: 2px solid var(--rel-border); }
+        .relacionamento.fraco .diamond-bg { border: 4px double var(--rel-border); }
+        .relacionamento:hover .diamond-bg { box-shadow: 4px 4px 10px rgba(0,0,0,0.3); }
+
+        .destaque-ligacao { animation: piscar 1s infinite alternate; box-shadow: 0 0 0 4px #27ae60 !important; }
+        @keyframes piscar { from { box-shadow: 0 0 0 2px #27ae60; } to { box-shadow: 0 0 0 6px #2ecc71; } }
+
+        /* --- MENUS E MODAIS --- */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+        .modal-content { background-color: #fff; padding: 30px; border-radius: 12px; max-width: 650px; width: 90%; box-shadow: 0 5px 20px rgba(0,0,0,0.3); position: relative; color: #2c3e50; max-height: 80vh; overflow-y: auto; }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 28px; font-weight: bold; color: #7f8c8d; cursor: pointer; }
+        
+        .action-menu { position: absolute; background: #fff; border: 1px solid #bdc3c7; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); display: none; z-index: 1000; padding: 5px; flex-direction: column; gap: 2px; min-width: 150px;}
+        .action-menu button { background: transparent; border: none; padding: 8px 12px; text-align: left; cursor: pointer; font-size: 13px; color: #2c3e50; border-radius: 4px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+        .action-menu button:hover { background: #f4f7f6; }
+        .action-menu button.delete { color: #e74c3c; border-top: 1px solid #eee; margin-top: 2px; }
+        .action-menu button.delete:hover { background: #fdedec; }
+
+        #hintBanner { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background-color: #f1c40f; color: #2c3e50; padding: 10px 25px; border-radius: 30px; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 1000; display: none; font-size: 15px; border: 2px solid #f39c12; pointer-events: none; }
+
+        /* VIEWS: LÓGICO E FÍSICO */
+        .scrollable-content { padding: 30px; overflow-y: auto; background-color: #ecf0f1; flex-grow: 1; }
+        .info-banner { background: #fff; border-left: 5px solid #3498db; padding: 15px 20px; border-radius: 8px; margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); color: #2c3e50; line-height: 1.5; }
+        .info-banner h3 { margin-top: 0; color: #2980b9; margin-bottom: 8px; }
+        .visual-schema { display: flex; flex-wrap: wrap; gap: 20px; }
+        .db-table { border: 1px solid #bdc3c7; border-radius: 8px; overflow: hidden; min-width: 200px; background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .db-table-header { background-color: #2c3e50; color: white; font-weight: bold; padding: 10px 15px; text-align: center; font-size: 15px; letter-spacing: 1px; }
+        .db-table-row { padding: 8px 15px; border-bottom: 1px solid #ecf0f1; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .db-table-row.pk { font-weight: bold; background-color: #fef9e7; }
+        .db-table-row.fk { font-style: italic; color: #c0392b; background-color: #fdedec; }
+        .db-type { color: #7f8c8d; font-size: 12px; font-family: monospace; }
+        pre#sqlOutput { background-color: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 8px; overflow-x: auto; font-family: 'Courier New', Courier, monospace; font-size: 15px; line-height: 1.6; white-space: pre-wrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .empty-state { text-align: center; color: #7f8c8d; padding: 50px; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <div class="tabs-header">
+        <button class="tab-btn active" onclick="switchMainTab('conceitual', this)">🎨 1. Modelo Conceitual</button>
+        <button class="tab-btn" onclick="switchMainTab('logico', this)">📊 2. Modelo Lógico</button>
+        <button class="tab-btn" onclick="switchMainTab('fisico', this)">💻 3. Modelo Físico</button>
+    </div>
+
+    <!-- ABAS DE MULTI-PROJETOS -->
+    <div class="project-tabs-container" id="projectTabsBar">
+        <!-- Renderizado dinamicamente via JS -->
+    </div>
+
+    <!-- VIEW 1: MODELO CONCEITUAL -->
+    <div id="view-conceitual" class="view-container active">
+        <div id="controls">
+            <select id="paletteSelect" onchange="changePalette(this.value)" style="margin-right: 5px; font-weight: bold; border-left: 4px solid #f39c12;">
+                <option value="classic">🎨 Clássica</option>
+                <option value="dark">🎨 Dark Mode</option>
+                <option value="mono">🎨 Monocromático</option>
+                <option value="pastel">🎨 Tons Pastel</option>
+                <option value="nature">🎨 Natureza</option>
+            </select>
+
+            <input type="text" id="itemName" placeholder="Nome do item" autocomplete="off">
+            <select id="shapeType">
+                <optgroup label="Entidades">
+                    <option value="entidade forte">Retângulo (Entidade)</option>
+                    <option value="entidade fraca">Retângulo Duplo (Fraca)</option>
+                    <option value="entidade abstrata">Retângulo Tracejado (Abstrata)</option>
+                    <option value="entidade associativa">Ret. c/ Losango (Associativa)</option>
+                </optgroup>
+                <optgroup label="Atributos">
+                    <option value="atributo simples">Elipse (Atributo)</option>
+                    <option value="atributo chave">Elipse Sublinhada (Chave/ID)</option>
+                    <option value="atributo multivalorado">Elipse Dupla (Multivalorado)</option>
+                    <option value="atributo derivado">Elipse Tracejada (Derivado)</option>
+                    <option value="atributo composto">Elipse (Composto)</option>
+                </optgroup>
+                <optgroup label="Relacionamentos">
+                    <option value="relacionamento forte">Losango (Relacionamento)</option>
+                    <option value="relacionamento fraco">Losango Duplo (Fraco)</option>
+                </optgroup>
+            </select>
+            <button class="btn-adicionar" onclick="addItem()">+ Adicionar Forma</button>
+            <button class="btn-texto" onclick="addTextBox()">📝 + Texto</button>
+            <button class="btn-colar" onclick="colarForma()" title="Atalho: Ctrl+V">📋 Colar</button>
+            <button class="btn-conectar" id="btnConnect" onclick="startConnectWizard()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> Ligar
+            </button>
+            <button class="btn-limpar" onclick="confirmLimparCanvas()">Limpar</button>
+            
+            <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleImportFile(event)">
+            <button class="btn-importar" onclick="document.getElementById('importFile').click()">📂 Abrir</button>
+            <button class="btn-exportar" onclick="exportActiveProject()">📦 Salvar</button>
+            <button class="btn-salvar" onclick="salvarImagem()">📸 PNG</button>
+            
+            <button class="btn-gerar" onclick="irParaGeracao()">⚙️ Gerar SQL</button>
+            <button class="btn-tutorial" onclick="abrirTutorial()">📖 Ajuda</button>
+        </div>
+        
+        <!-- WRAPPER DO CANVAS PARA O ZOOM FUNCIONAR BEM -->
+        <div id="canvas-wrapper">
+            <div id="hintBanner"></div>
+            
+            <div id="canvas-content">
+                <svg id="svg-layer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;"></svg>
+                <div id="card-layer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;"></div>
+                <!-- Formas serão renderizadas aqui dentro -->
+            </div>
+            
+            <div class="zoom-controls">
+            <button onclick="setZoom(zoomScale - 0.1)">-</button>
+            <span id="zoomLabel">100%</span>
+            <button onclick="setZoom(zoomScale + 0.1)">+</button>
+            <button onclick="setZoom(1)">Reset</button>
+        </div>
+    </div>
+    
+    <!-- MENUS FLUTUANTES -->
+    <div id="actionMenu" class="action-menu">
+        <div style="display: flex; border-bottom: 1px solid #eee; padding-bottom: 2px; margin-bottom: 2px; gap: 2px;">
+            <button id="btnScaleDown" style="flex:1; justify-content:center; font-size: 14px;" title="Diminuir Tamanho">➖</button>
+            <button id="btnScaleUp" style="flex:1; justify-content:center; font-size: 14px;" title="Aumentar Tamanho">➕</button>
+        </div>
+        <button id="btnEditName">✏️ Editar Nome</button>
+        <button id="btnCopyShape">📋 Copiar Forma</button>
+        <button id="btnDeleteShape" class="delete">🗑️ Excluir Forma</button>
+    </div>
+
+    <div id="lineActionMenu" class="action-menu">
+            <button id="btnEditCard1">✏️ Editar Card. Origem</button>
+            <button id="btnEditCard2">✏️ Editar Card. Destino</button>
+            <button id="btnDeleteLine" class="delete">🗑️ Excluir Ligação</button>
+        </div>
+    </div>
+
+    <!-- VIEW 2: MODELO LÓGICO -->
+    <div id="view-logico" class="view-container scrollable-content">
+        <div class="info-banner"><h3>📊 Modelo Lógico</h3><p>Transição visual da ideia para a estrutura de dados (Tabelas, PK e FK).</p></div>
+        <div id="visualTables" class="visual-schema"><div class="empty-state">Desenhe o Modelo Conceitual primeiro.</div></div>
+    </div>
+
+    <!-- VIEW 3: MODELO FÍSICO -->
+    <div id="view-fisico" class="view-container scrollable-content">
+        <div class="info-banner"><h3>💻 Modelo Físico (SQL)</h3><p>Script DDL executável para criar a estrutura no SGBD.</p></div>
+        <pre id="sqlOutput">-- Desenhe o Modelo Conceitual primeiro para gerar o script SQL.</pre>
+    </div>
+
+    <!-- Modal Tutorial -->
+    <div id="tutorialModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="fecharTutorial()">&times;</span>
+            <h2 style="color:#2c3e50;">📖 Novidades e Atalhos!</h2>
+            <ul style="font-size: 14px; line-height: 1.6;">
+                <li><strong>Múltiplos Projetos:</strong> Agora pode criar várias abas de projetos lá em cima e alternar entre elas sem perder o seu trabalho!</li>
+                <li><strong>Redimensionar Formas:</strong> Clique numa forma e use os botões <code>➕</code> e <code>➖</code> no menu flutuante para aumentar ou diminuir o seu tamanho!</li>
+                <li><strong>Zoom Dinâmico:</strong> Use os botões <code>+</code> e <code>-</code> no canto inferior direito para ampliar ou afastar a visualização geral do canvas.</li>
+                <li><strong>Arrasto Perfeito:</strong> Arraste e coloque formas onde quiser. A distância das cardinalidades ajusta-se automaticamente, nunca desaparecendo, mesmo se sobrepuser as formas!</li>
+                <li><strong>Caixa de Texto:</strong> Use o botão 📝 para adicionar anotações soltas no diagrama.</li>
+                <li><strong>Copiar/Colar:</strong> Pressione <code>Ctrl+C</code> numa forma e depois <code>Ctrl+V</code> para a duplicar instantaneamente.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // --- SISTEMA DE PALETAS DE CORES ---
+        const palettes = {
+            classic: { '--font-main': "'Segoe UI', sans-serif", '--bg-canvas': "#ffffff", '--grid-color': "#d5d5d5", '--text-main': "#2c3e50", '--ent-bg': "#ebf5fb", '--ent-border': "#2980b9", '--attr-bg': "#fef9e7", '--attr-border': "#f39c12", '--rel-bg': "#fdedec", '--rel-border': "#c0392b", '--line-color': "#34495e", '--card-bg': "rgba(255, 255, 255, 0.9)", '--card-text': "#c0392b" },
+            dark: { '--font-main': "'Roboto', sans-serif", '--bg-canvas': "#1e1e1e", '--grid-color': "#333333", '--text-main': "#ffffff", '--ent-bg': "#2c3e50", '--ent-border': "#00d2d3", '--attr-bg': "#34495e", '--attr-border': "#feca57", '--rel-bg': "#2d3436", '--rel-border': "#ff6b6b", '--line-color': "#00d2d3", '--card-bg': "rgba(30, 30, 30, 0.9)", '--card-text': "#feca57" },
+            mono: { '--font-main': "'Courier New', monospace", '--bg-canvas': "#ffffff", '--grid-color': "#e0e0e0", '--text-main': "#000000", '--ent-bg': "#ffffff", '--ent-border': "#000000", '--attr-bg': "#ffffff", '--attr-border': "#000000", '--rel-bg': "#ffffff", '--rel-border': "#000000", '--line-color': "#000000", '--card-bg': "rgba(255, 255, 255, 0.9)", '--card-text': "#000000" },
+            pastel: { '--font-main': "'Comic Sans MS', sans-serif", '--bg-canvas': "#fdfbf7", '--grid-color': "#eaeaea", '--text-main': "#5d5c61", '--ent-bg': "#dff9fb", '--ent-border': "#7ed6df", '--attr-bg': "#fcf0f2", '--attr-border': "#ffb8b8", '--rel-bg': "#f1f2f6", '--rel-border': "#a29bfe", '--line-color': "#636e72", '--card-bg': "rgba(253, 251, 247, 0.9)", '--card-text': "#a29bfe" },
+            nature: { '--font-main': "Georgia, serif", '--bg-canvas': "#fcf8f2", '--grid-color': "#e6dfd3", '--text-main': "#3e2723", '--ent-bg': "#e8f5e9", '--ent-border': "#2e7d32", '--attr-bg': "#fff3e0", '--attr-border': "#ef6c00", '--rel-bg': "#efebe9", '--rel-border': "#5d4037", '--line-color': "#4e342e", '--card-bg': "rgba(252, 248, 242, 0.9)", '--card-text': "#bf360c" }
+        };
+
+        function changePalette(paletteKey) {
+            const colors = palettes[paletteKey];
+            for (let variable in colors) { document.documentElement.style.setProperty(variable, colors[variable]); }
+            if (projects.length > 0) getActiveProject().palette = paletteKey;
+        }
+
+        // --- SISTEMA DE ZOOM ---
+        let zoomScale = 1;
+        function setZoom(newScale) {
+            zoomScale = Math.max(0.3, Math.min(newScale, 2.5)); // Limites de zoom: 30% a 250%
+            document.getElementById('canvas-content').style.transform = `scale(${zoomScale})`;
+            document.getElementById('zoomLabel').innerText = Math.round(zoomScale * 100) + '%';
+        }
+
+        // TABS PRINCIPAIS
+        function switchMainTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if(btnElement) btnElement.classList.add('active');
+            else if(tabId === 'logico') document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.querySelectorAll('.view-container').forEach(view => view.classList.remove('active'));
+            document.getElementById('view-' + tabId).classList.add('active');
+            if (tabId === 'logico' || tabId === 'fisico') { fecharMenu(); atualizarModelos(); }
+        }
+        function irParaGeracao() { switchMainTab('logico', null); }
+
+        // --- SISTEMA MULTI-PROJETOS (MDI) ---
+        let projects = [];
+        let activeProjectId = null;
+        let connections = []; // Conexões do projeto ativo (em memória)
+
+        function getActiveProject() { return projects.find(p => p.id === activeProjectId); }
+
+        function criarNovoProjeto(nome = "Novo Projeto", silent = false) {
+            if (!silent && projects.length > 0) salvarEstadoProjetoAtivo();
+            const newId = Date.now();
+            projects.push({ id: newId, title: nome, palette: 'classic', shapes: [], connections: [] });
+            activeProjectId = newId;
+            renderizarAbasProjetos();
+            carregarEstadoProjetoAtivo();
+        }
+
+        function fecharProjeto(id, event) {
+            event.stopPropagation();
+            if (confirm("Tem a certeza que deseja fechar este projeto? Alterações não salvas serão perdidas.")) {
+                projects = projects.filter(p => p.id !== id);
+                if (projects.length === 0) {
+                    criarNovoProjeto("Meu Projeto");
+                } else {
+                    if (activeProjectId === id) {
+                        activeProjectId = projects[0].id;
+                        carregarEstadoProjetoAtivo();
+                    }
+                    renderizarAbasProjetos();
+                }
+            }
+        }
+
+        function mudarProjeto(id) {
+            if (id === activeProjectId) return;
+            salvarEstadoProjetoAtivo();
+            activeProjectId = id;
+            carregarEstadoProjetoAtivo();
+            renderizarAbasProjetos();
+        }
+
+        function editarNomeProjeto(id, inputElement) {
+            const p = projects.find(p => p.id === id);
+            if (p) p.title = inputElement.value || "Projeto";
+        }
+
+        function renderizarAbasProjetos() {
+            const bar = document.getElementById('projectTabsBar');
+            bar.innerHTML = '';
+            projects.forEach(p => {
+                const isActive = p.id === activeProjectId ? 'active' : '';
+                const tab = document.createElement('div');
+                tab.className = `proj-tab ${isActive}`;
+                tab.onclick = () => mudarProjeto(p.id);
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = p.title;
+                input.onclick = (e) => { e.stopPropagation(); if (!isActive) mudarProjeto(p.id); };
+                input.oninput = () => editarNomeProjeto(p.id, input);
+                
+                const closeBtn = document.createElement('span');
+                closeBtn.className = 'close-btn';
+                closeBtn.innerHTML = '✖';
+                closeBtn.onclick = (e) => fecharProjeto(p.id, e);
+                
+                tab.appendChild(input);
+                tab.appendChild(closeBtn);
+                bar.appendChild(tab);
+            });
+
+            const addBtn = document.createElement('button');
+            addBtn.className = 'add-proj-btn';
+            addBtn.innerHTML = '+ Novo Projeto';
+            addBtn.onclick = () => criarNovoProjeto();
+            bar.appendChild(addBtn);
+        }
+
+        function salvarEstadoProjetoAtivo() {
+        const p = getActiveProject();
+        if (!p) return;
+        // Serializa o DOM atual do canvas
+        const shapesNodes = Array.from(document.querySelectorAll('#canvas-content > .shape'));
+        p.shapes = shapesNodes.map((el, idx) => {
+            el.dataset.exportId = idx; 
+            let tipo = el.className.replace('shape', '').replace('destaque-ligacao', '').trim();
+            let data = { id: idx, type: tipo, name: el.querySelector('.shape-text').innerText, x: el.style.left, y: el.style.top, scale: el.dataset.scale || 1 };
+            if (tipo.includes('composto')) data.subFields = JSON.parse(el.dataset.subFields || '[]');
+            return data;
+        });
+        p.connections = connections.map(c => ({
+                fromId: c.from.dataset.exportId, toId: c.to.dataset.exportId, card1: c.card1, card2: c.card2, isAttributeLine: c.isAttributeLine
+            }));
+            p.palette = document.getElementById('paletteSelect').value;
+        }
+
+        function carregarEstadoProjetoAtivo() {
+        const p = getActiveProject();
+        if (!p) return;
+        // Limpa o canvas real
+        document.querySelectorAll('#canvas-content > .shape').forEach(el => el.remove());
+        connections = [];
+        
+        // Restaura Paleta
+        document.getElementById('paletteSelect').value = p.palette || 'classic';
+        changePalette(p.palette || 'classic');
+
+        // Reconstrói o DOM
+        const idToNode = {};
+        p.shapes.forEach(s => {
+            const el = createShapeNode(s.type, s.name, parseFloat(s.x), parseFloat(s.y));
+            if (s.scale) { el.dataset.scale = s.scale; el.style.transform = `scale(${s.scale})`; }
+            if (s.type.includes('composto') && s.subFields) {
+                el.dataset.subFields = JSON.stringify(s.subFields);
+                renderSubFields(el);
+            }
+            document.getElementById('canvas-content').appendChild(el);
+            idToNode[s.id] = el;
+        });
+
+        p.connections.forEach(c => {
+                if(idToNode[c.fromId] && idToNode[c.toId]) {
+                    connections.push({ from: idToNode[c.fromId], to: idToNode[c.toId], card1: c.card1, card2: c.card2, isAttributeLine: c.isAttributeLine });
+                }
+            });
+            checkAndTransformAssociative(); drawLines();
+        }
+
+        // --- SISTEMA WIZARD DE CONEXÃO ---
+        let wizard = { active: false, mode: '', targetEntitiesCount: 0, entities: [], rel: null };
+        function showHint(text) { document.getElementById('hintBanner').innerText = text; document.getElementById('hintBanner').style.display = 'block'; }
+        function hideHint() { document.getElementById('hintBanner').style.display = 'none'; }
+        function cancelWizard() {
+            wizard.active = false; hideHint();
+            const btn = document.getElementById('btnConnect'); btn.classList.remove('ativo'); btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> Ligar';
+            document.getElementById('canvas').style.cursor = 'default';
+            document.querySelectorAll('.destaque-ligacao').forEach(el => el.classList.remove('destaque-ligacao'));
+        }
+
+        function startConnectWizard() {
+            if (wizard.active) { cancelWizard(); return; }
+            const resposta = prompt("=== LIGAÇÃO DE FORMAS ===\n\nSelecione a quantidade de entidades conectadas ao relacionamento.\n(Digite o número: 2 para ligações normais)\n\n(Dica: Digite 0 se desejar apenas ligar Atributos).", "2");
+            if (resposta === null) return;
+            const count = parseInt(resposta); if (isNaN(count)) return;
+            wizard.active = true; wizard.entities = []; wizard.rel = null;
+            const btn = document.getElementById('btnConnect'); btn.classList.add('ativo');
+            if (count === 0) { wizard.mode = 'ATTR'; btn.innerHTML = '❌ Cancelar'; showHint("Modo Atributo: Clique na Forma de Origem e depois no Atributo."); } 
+            else { wizard.mode = 'REL'; wizard.targetEntitiesCount = count; btn.innerHTML = '❌ Cancelar'; showHint("Clique na primeira Entidade"); }
+            document.getElementById('canvas').style.cursor = 'crosshair';
+        }
+
+        function isMany(str) { if (!str) return false; const s = str.toLowerCase(); return s.includes('n') || s.includes('m') || s.includes('*'); }
+
+        // --- ARRASTO (DRAG & DROP) CORRIGIDO PARA ZOOM ---
+        let isDragging = false, currentElement = null, offsetX = 0, offsetY = 0;
+        let selectedElementForMenu = null; let selectedConnectionIndex = -1;
+        let lastSelectedShape = null; let copiedShapeData = null;   
+
+        function handleMouseDown(e, el) {
+            lastSelectedShape = el; 
+            if (selectedElementForMenu && selectedElementForMenu !== el) fecharMenu();
+
+            if (wizard.active) {
+                fecharMenu();
+                if (el.className.includes('caixa-texto')) { alert("As caixas de texto são apenas para anotações."); return; }
+
+                if (wizard.mode === 'ATTR') {
+                    if (wizard.entities.length === 0) {
+                        wizard.entities.push(el); el.classList.add('destaque-ligacao'); showHint("Agora clique no Atributo ou Forma destino");
+                    } else {
+                        if (wizard.entities[0] === el) { alert("Não pode ligar a forma a ela própria."); return; }
+                        connections.push({ from: wizard.entities[0], to: el, card1: '', card2: '', isAttributeLine: true });
+                        cancelWizard(); drawLines();
+                    }
+                    return;
+                }
+
+                if (wizard.mode === 'REL') {
+                    if (wizard.entities.length < wizard.targetEntitiesCount) {
+                        if (!el.className.includes('entidade')) { alert("Por favor, clique numa Entidade (Retângulo)!"); return; }
+                        if (wizard.entities.includes(el)) { alert("Esta entidade já foi selecionada!"); return; }
+                        wizard.entities.push(el); el.classList.add('destaque-ligacao');
+                        if (wizard.entities.length === 1) showHint(`Clique na segunda Entidade`);
+                        else if (wizard.entities.length < wizard.targetEntitiesCount) showHint(`Clique na ${wizard.entities.length + 1}ª Entidade`);
+                        else showHint("Excelente! Agora clique no Relacionamento (Losango)");
+                        return;
+                    }
+
+                    if (!wizard.rel) {
+                        if (!el.className.includes('relacionamento') && !el.className.includes('associativa')) { alert("Aguardando clique num Relacionamento!"); return; }
+                        wizard.rel = el; el.classList.add('destaque-ligacao');
+                        
+                        const cards = []; let isAllMany = true;
+                        for (let i = 0; i < wizard.entities.length; i++) {
+                            const entName = wizard.entities[i].querySelector('.shape-text').innerText;
+                            const card = prompt(`Cardinalidade de ${entName}\nEx: (0,n), (1,1):`, "(0,n)");
+                            const finalCard = card || ""; cards.push(finalCard);
+                            if (!isMany(finalCard)) isAllMany = false;
+                        }
+
+                        let targetRel = wizard.rel;
+                        if (isAllMany && wizard.entities.length >= 2) {
+                            const rX = targetRel.offsetLeft; const rY = targetRel.offsetTop; const rName = targetRel.querySelector('.shape-text').innerText;
+                            targetRel.remove(); 
+                            connections = connections.filter(c => c.from !== targetRel && c.to !== targetRel);
+                            targetRel = createShapeNode('entidade associativa', rName, rX, rY);
+                            document.getElementById('canvas-content').appendChild(targetRel);
+                        }
+
+                        for (let i = 0; i < wizard.entities.length; i++) {
+                            connections.push({ from: wizard.entities[i], to: targetRel, card1: cards[i], card2: '', isAttributeLine: false });
+                        }
+                        cancelWizard(); drawLines(); return;
+                    }
+                }
+                return;
+            }
+
+            isDragging = true; currentElement = el;
+            document.querySelectorAll('.shape').forEach(shape => shape.style.zIndex = '1');
+            el.style.zIndex = '100';
+            
+            // --- MATEMÁTICA DE ARRASTO CORRIGIDA (SEM GAPS/SALTOS) ---
+            // Captura o rato relativo ao quadro principal, considerando o zoom
+            const contentRect = document.getElementById('canvas-content').getBoundingClientRect();
+            let unscaledMouseX = (e.clientX - contentRect.left) / zoomScale;
+            let unscaledMouseY = (e.clientY - contentRect.top) / zoomScale;
+            
+            // Calcula o offset ignorando escalas individuais da forma
+            offsetX = unscaledMouseX - el.offsetLeft; 
+            offsetY = unscaledMouseY - el.offsetTop;
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging && currentElement) {
+                fecharMenu();
+                
+                const contentRect = document.getElementById('canvas-content').getBoundingClientRect();
+                let unscaledMouseX = (e.clientX - contentRect.left) / zoomScale;
+                let unscaledMouseY = (e.clientY - contentRect.top) / zoomScale;
+                
+                // Define a nova posição subtraindo a posição inicial exata onde agarrou
+                let newX = Math.max(0, unscaledMouseX - offsetX);
+                let newY = Math.max(0, unscaledMouseY - offsetY);
+                
+                currentElement.style.left = newX + 'px'; 
+                currentElement.style.top = newY + 'px';
+                drawLines();
+            }
+        });
+
+        document.addEventListener('mouseup', () => { if (isDragging) { isDragging = false; currentElement = null; } });
+
+        // MENUS FLUTUANTES (FORMAS E LINHAS)
+        const actionMenu = document.getElementById('actionMenu');
+        const lineActionMenu = document.getElementById('lineActionMenu');
+        
+        function abrirMenuForma(e, el) {
+            e.stopPropagation(); if (wizard.active || isDragging) return;
+            fecharMenu(); selectedElementForMenu = el;
+            
+            const canvasRect = document.getElementById('canvas-wrapper').getBoundingClientRect();
+            actionMenu.style.display = 'flex';
+            
+            let menuX = e.clientX - canvasRect.left;
+            let menuY = e.clientY - canvasRect.top;
+            if (menuX + 150 > canvasRect.width) menuX -= 150;
+            if (menuY + 120 > canvasRect.height) menuY -= 120;
+
+            actionMenu.style.left = menuX + 'px'; actionMenu.style.top = menuY + 'px';
+        }
+
+        function abrirMenuLinha(e, index) {
+            e.preventDefault(); e.stopPropagation(); if (wizard.active || isDragging) return;
+            fecharMenu(); selectedConnectionIndex = index;
+            
+            const conn = connections[index];
+            document.getElementById('btnEditCard1').style.display = conn.isAttributeLine ? 'none' : 'flex';
+            document.getElementById('btnEditCard2').style.display = conn.isAttributeLine ? 'none' : 'flex';
+
+            const canvasRect = document.getElementById('canvas-wrapper').getBoundingClientRect();
+            lineActionMenu.style.display = 'flex';
+            
+            let menuX = e.clientX - canvasRect.left;
+            let menuY = e.clientY - canvasRect.top;
+            if (menuX + 180 > canvasRect.width) menuX -= 180;
+            if (menuY + 120 > canvasRect.height) menuY -= 120;
+
+            lineActionMenu.style.left = menuX + 'px'; lineActionMenu.style.top = menuY + 'px';
+        }
+
+        function fecharMenu() { actionMenu.style.display = 'none'; lineActionMenu.style.display = 'none'; selectedElementForMenu = null; selectedConnectionIndex = -1; }
+    document.getElementById('canvas-wrapper').addEventListener('mousedown', fecharMenu);
+
+    // Ações Formas
+    document.getElementById('btnScaleUp').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (selectedElementForMenu) {
+            let currentScale = parseFloat(selectedElementForMenu.dataset.scale || 1);
+            currentScale = Math.min(3.0, currentScale + 0.1); // Limite máx de 3x
+            selectedElementForMenu.dataset.scale = currentScale;
+            selectedElementForMenu.style.transform = `scale(${currentScale})`;
+        }
+    });
+
+    document.getElementById('btnScaleDown').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (selectedElementForMenu) {
+            let currentScale = parseFloat(selectedElementForMenu.dataset.scale || 1);
+            currentScale = Math.max(0.5, currentScale - 0.1); // Limite min de 0.5x
+            selectedElementForMenu.dataset.scale = currentScale;
+            selectedElementForMenu.style.transform = `scale(${currentScale})`;
+        }
+    });
+
+    document.getElementById('btnEditName').addEventListener('click', (e) => { e.stopPropagation(); if (selectedElementForMenu) { const t = selectedElementForMenu.querySelector('.shape-text'); const n = prompt("Editar nome:", t.innerText); if (n) t.innerText = n.trim(); } fecharMenu(); });
+    document.getElementById('btnCopyShape').addEventListener('click', (e) => { e.stopPropagation(); if (selectedElementForMenu) { copiarFormaNaMemoria(selectedElementForMenu); showHint(`'${copiedShapeData.name}' copiado! Ctrl+V para Colar.`); setTimeout(hideHint, 2000); } fecharMenu(); });
+        document.getElementById('btnDeleteShape').addEventListener('click', (e) => { e.stopPropagation(); if (selectedElementForMenu) { if(confirm('Excluir esta forma?')) { selectedElementForMenu.remove(); connections = connections.filter(c => c.from !== selectedElementForMenu && c.to !== selectedElementForMenu); checkAndTransformAssociative(); drawLines(); } } fecharMenu(); });
+
+        // Ações Linhas
+        document.getElementById('btnEditCard1').addEventListener('click', (e) => { e.stopPropagation(); if (selectedConnectionIndex > -1) { const conn = connections[selectedConnectionIndex]; const c = prompt("Editar Cardinalidade (Origem)\nDeixe vazio para ocultar:", conn.card1 || ""); if (c !== null) conn.card1 = c.trim(); checkAndTransformAssociative(); drawLines(); } fecharMenu(); });
+        document.getElementById('btnEditCard2').addEventListener('click', (e) => { e.stopPropagation(); if (selectedConnectionIndex > -1) { const conn = connections[selectedConnectionIndex]; const c = prompt("Editar Cardinalidade (Destino)\nDeixe vazio para ocultar:", conn.card2 || ""); if (c !== null) conn.card2 = c.trim(); checkAndTransformAssociative(); drawLines(); } fecharMenu(); });
+        document.getElementById('btnDeleteLine').addEventListener('click', (e) => { e.stopPropagation(); if (selectedConnectionIndex > -1) { if(confirm('Excluir a ligação selecionada?')) { connections.splice(selectedConnectionIndex, 1); checkAndTransformAssociative(); drawLines(); } } fecharMenu(); });
+
+        document.getElementById('itemName').addEventListener('keypress', function (e) { if (e.key === 'Enter') addItem(); });
+
+        // --- SISTEMA DE COPIAR E COLAR ---
+    function copiarFormaNaMemoria(element) {
+        if (!element) return;
+        let tipo = element.className.replace('shape', '').replace('destaque-ligacao', '').trim();
+        copiedShapeData = { type: tipo, name: element.querySelector('.shape-text').innerText, subFields: element.dataset.subFields, scale: element.dataset.scale || 1 };
+    }
+
+    function colarForma() {
+        if (!copiedShapeData) { alert("Nenhuma forma copiada. Selecione e use 'Copiar Forma' ou Ctrl+C."); return; }
+        const randomX = Math.floor(Math.random() * 150) + 100; const randomY = Math.floor(Math.random() * 150) + 100;
+        const el = createShapeNode(copiedShapeData.type, copiedShapeData.name, randomX, randomY);
+        if (copiedShapeData.scale) { el.dataset.scale = copiedShapeData.scale; el.style.transform = `scale(${copiedShapeData.scale})`; }
+        if (copiedShapeData.subFields) { el.dataset.subFields = copiedShapeData.subFields; renderSubFields(el); }
+        document.getElementById('canvas-content').appendChild(el); lastSelectedShape = el;
+    }
+
+    document.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === "INPUT" || document.activeElement.isContentEditable) return;
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'c' || e.key === 'C') { if (lastSelectedShape) { copiarFormaNaMemoria(lastSelectedShape); showHint("Copiado!"); setTimeout(hideHint, 1000); } } 
+                else if (e.key === 'v' || e.key === 'V') colarForma();
+            }
+        });
+
+        // --- CAIXA DE TEXTO LIVRE ---
+        function addTextBox() {
+            const nameInput = document.getElementById('itemName'); let name = nameInput.value.trim();
+            if (name === "") name = "Anotação Livre\n(Edite no menu)";
+            const el = createShapeNode('caixa-texto', name, 100, 100);
+            document.getElementById('canvas-content').appendChild(el); lastSelectedShape = el; nameInput.value = '';
+        }
+
+        // --- ATRIBUTOS COMPOSTOS ---
+        function renderSubFields(el) {
+            if (!el.className.includes('composto')) return;
+            el.querySelectorAll('.sub-group').forEach(n => n.remove()); 
+            const fields = JSON.parse(el.dataset.subFields || '[]'); const n = fields.length;
+            const maxAngle = Math.min(60, (n - 1) * 20); 
+            fields.forEach((fieldTxt, i) => {
+                let angle = 0; if (n > 1) angle = -maxAngle + (i * ((maxAngle * 2) / (n - 1)));
+                const group = document.createElement('div'); group.className = 'sub-group'; group.style.cssText = `position: absolute; left: 30px; top: 0; transform: rotate(${angle}deg); z-index: 10;`;
+                const branch = document.createElement('div'); branch.style.cssText = `position: absolute; left: -1px; top: -30px; width: 2px; height: 30px; background-color: var(--attr-border); z-index: -1; transform-origin: bottom center;`;
+                const subAttr = document.createElement('div'); subAttr.className = 'sub-attr'; subAttr.style.cssText = `position: absolute; left: 0; top: -30px; transform: translate(-50%, -50%) rotate(${-angle}deg);`; 
+                const span = document.createElement('span'); span.innerText = fieldTxt; subAttr.appendChild(span);
+                subAttr.title = "Clique para renomear";
+                subAttr.addEventListener('click', (e) => { e.stopPropagation(); fecharMenu(); const val = prompt("Nome do sub-campo:", span.innerText); if(val) { span.innerText = val.trim(); const currentFields = JSON.parse(el.dataset.subFields); currentFields[i] = val.trim(); el.dataset.subFields = JSON.stringify(currentFields); atualizarModelos(); }});
+                group.appendChild(branch); group.appendChild(subAttr); el.appendChild(group);
+            });
+        }
+
+        function createShapeNode(typeString, name, posX, posY) {
+            const el = document.createElement('div'); el.className = 'shape ' + typeString;
+            let textSpan = document.createElement('span'); textSpan.innerText = name; textSpan.className = 'shape-text';
+            if (typeString.includes('relacionamento') || typeString.includes('associativa')) { const diamond = document.createElement('div'); diamond.className = 'diamond-bg'; el.appendChild(diamond); }
+            if (typeString.includes('composto')) {
+                el.dataset.subFields = JSON.stringify(['Campo 1', 'Campo 2']); renderSubFields(el);
+                el.addEventListener('contextmenu', (e) => {
+                    e.preventDefault(); e.stopPropagation(); fecharMenu();
+                    const countStr = prompt("Quantos sub-campos deseja neste atributo composto?\n(Ex: 2, 3, 4...)", JSON.parse(el.dataset.subFields).length);
+                    if (countStr) { const count = parseInt(countStr); if (!isNaN(count) && count > 0 && count <= 10) { const oldFields = JSON.parse(el.dataset.subFields); const newFields = []; for(let i=0; i<count; i++) newFields.push(oldFields[i] || `Campo ${i+1}`); el.dataset.subFields = JSON.stringify(newFields); renderSubFields(el); atualizarModelos(); } else alert("Introduza um número de 1 a 10."); }
+                });
+            }
+            el.appendChild(textSpan); el.style.left = posX + 'px'; el.style.top = posY + 'px';
+            el.addEventListener('mousedown', (e) => handleMouseDown(e, el)); el.addEventListener('click', (e) => abrirMenuForma(e, el)); 
+            return el;
+        }
+
+        function addItem() {
+            const nameInput = document.getElementById('itemName'); const shapeSelect = document.getElementById('shapeType');
+            let name = nameInput.value.trim(); const typeString = shapeSelect.value;
+            if (name === "") { const typeWords = typeString.split(' '); name = typeWords[0].charAt(0).toUpperCase() + typeWords[0].slice(1); }
+            const randomX = Math.floor(Math.random() * 200) + 50; const randomY = Math.floor(Math.random() * 200) + 50;
+            const el = createShapeNode(typeString, name, randomX, randomY);
+            document.getElementById('canvas-content').appendChild(el); lastSelectedShape = el; nameInput.value = ''; nameInput.focus();
+        }
+
+        function checkAndTransformAssociative() {
+            const shapes = document.querySelectorAll('.shape.relacionamento, .shape.associativa');
+            shapes.forEach(node => {
+                const connectedLinks = connections.filter(c => c.from === node || c.to === node); let entLinks = [];
+                connectedLinks.forEach(c => { const otherNode = (c.from === node) ? c.to : c.from; if (otherNode.classList.contains('entidade') && !otherNode.classList.contains('associativa')) entLinks.push((c.from === otherNode) ? c.card1 : c.card2); });
+                if (entLinks.length >= 2) { const isMany1 = isMany(entLinks[0]); const isMany2 = isMany(entLinks[1]); if (isMany1 && isMany2) node.className = 'shape entidade associativa'; else if (node.classList.contains('associativa')) node.className = 'shape relacionamento forte'; }
+            });
+        }
+
+        function confirmLimparCanvas() { if (confirm('Limpar todo o diagrama deste projeto?')) { document.querySelectorAll('#canvas-content > .shape').forEach(el => el.remove()); connections = []; drawLines(); } }
+
+        function drawLines() {
+            const svg = document.getElementById('svg-layer'); const cardLayer = document.getElementById('card-layer');
+            svg.innerHTML = ''; cardLayer.innerHTML = '';
+
+            connections.forEach((conn, index) => {
+                const x1 = conn.from.offsetLeft + conn.from.offsetWidth / 2; const y1 = conn.from.offsetTop + conn.from.offsetHeight / 2;
+                const x2 = conn.to.offsetLeft + conn.to.offsetWidth / 2; const y2 = conn.to.offsetTop + conn.to.offsetHeight / 2;
+
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.style.cursor = 'pointer'; g.style.pointerEvents = 'all';
+                g.addEventListener('click', (e) => abrirMenuLinha(e, index));
+
+                const hitLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                hitLine.setAttribute('x1', x1); hitLine.setAttribute('y1', y1); hitLine.setAttribute('x2', x2); hitLine.setAttribute('y2', y2);
+                hitLine.setAttribute('stroke', 'transparent'); hitLine.setAttribute('stroke-width', '25'); 
+                g.appendChild(hitLine);
+
+                g.addEventListener('mouseenter', () => { g.querySelectorAll('line:not([stroke="transparent"])').forEach(l => l.style.stroke = '#e74c3c'); });
+                g.addEventListener('mouseleave', () => { g.querySelectorAll('line:not([stroke="transparent"])').forEach(l => l.style.stroke = 'var(--line-color)'); });
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+                line.style.stroke = 'var(--line-color)'; line.setAttribute('stroke-width', conn.isAttributeLine ? '2' : '4'); 
+                g.appendChild(line); svg.appendChild(g);
+
+                if (!conn.isAttributeLine) {
+                    const drawText = (textStr, posX, posY, isOrigem) => {
+                        if (!textStr || textStr.trim() === "") return; 
+                        const badge = document.createElement('div'); badge.className = 'cardinalidade-badge'; badge.innerText = textStr.trim();
+                        badge.style.left = posX + 'px'; badge.style.top = posY + 'px'; badge.title = "Clique para editar";
+                        badge.addEventListener('click', (e) => abrirMenuLinha(e, index)); cardLayer.appendChild(badge);
+                    };
+
+                    const dx = x2 - x1; const dy = y2 - y1; const len = Math.sqrt(dx * dx + dy * dy);
+                    const ux = len === 0 ? 1 : dx / len; // Evita NaN se a distância for zero
+                    const uy = len === 0 ? 0 : dy / len;
+                    
+                    // OFFSET CORRIGIDO PARA NUNCA SUMIREM: A distância fixa mínima empurra as cardinalidades sempre para a ponta!
+                    const offset = Math.max(50, Math.min(80, len * 0.35)); 
+                    
+                    if (conn.card1) drawText(conn.card1, x1 + (ux * offset), y1 + (uy * offset), true);
+                    if (conn.card2) drawText(conn.card2, x2 - (ux * offset), y2 - (uy * offset), false);
+                }
+            });
+        }
+
+        function salvarImagem() {
+            fecharMenu();
+            const btnConceitual = document.querySelector('.tab-btn:nth-child(1)'); switchTab('conceitual', btnConceitual);
+            
+            // Reverte o zoom temporariamente para a foto não sair distorcida ou cortada
+            const oldZoom = zoomScale; setZoom(1);
+            
+            setTimeout(() => {
+                const canvasDiv = document.getElementById('canvas-content');
+                html2canvas(canvasDiv, { backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-canvas').trim(), scrollX: 0, scrollY: 0, width: 3000, height: 3000 })
+                .then(canvas => {
+                    const link = document.createElement('a'); link.download = getActiveProject().title.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '_diagrama.png';
+                    link.href = canvas.toDataURL('image/png'); link.click();
+                    setZoom(oldZoom); // Volta ao zoom do utilizador
+                });
+            }, 300);
+        }
+
+        // --- SISTEMA DE IMPORTAÇÃO E EXPORTAÇÃO (JSON) ---
+        function exportActiveProject() {
+            fecharMenu(); salvarEstadoProjetoAtivo();
+            const p = getActiveProject();
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(p));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", p.title.replace(/[^a-z0-9]/gi, '_').toLowerCase() + "_projeto.json");
+            document.body.appendChild(downloadAnchorNode); downloadAnchorNode.click(); downloadAnchorNode.remove();
+        }
+
+        function handleImportFile(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    // Cria num novo separador!
+                    const newId = Date.now();
+                    projects.push({ id: newId, title: data.title || "Projeto Importado", palette: data.palette || 'classic', shapes: data.shapes || [], connections: data.connections || [] });
+                    activeProjectId = newId;
+                    renderizarAbasProjetos(); carregarEstadoProjetoAtivo();
+                    event.target.value = ''; alert("✅ Projeto carregado e adicionado às suas abas!");
+                } catch (err) { alert("❌ Erro ao ler o ficheiro! O ficheiro de projeto pode estar corrompido."); console.error(err); }
+            };
+            reader.readAsText(file);
+        }
+
+        function abrirTutorial() { document.getElementById('tutorialModal').style.display = 'flex'; }
+        function fecharTutorial() { document.getElementById('tutorialModal').style.display = 'none'; }
+        window.onload = () => { criarNovoProjeto("Meu Diagrama Principal", true); abrirTutorial(); };
+
+        // --- SISTEMA DE GERAÇÃO: MODELO LÓGICO E FÍSICO ---
+        function atualizarModelos() {
+            salvarEstadoProjetoAtivo();
+            let sql = `-- SCRIPT DDL: ${getActiveProject().title.toUpperCase()}\n-- Ferramenta de Modelação de Dados\n\n`;
+            const mapEntidades = new Map(); const multiValorados = []; const associativas = [];
+
+            const entidadesNodes = document.querySelectorAll('.shape.entidade:not(.associativa)');
+            if (entidadesNodes.length === 0) {
+                document.getElementById('visualTables').innerHTML = '<div class="empty-state">O diagrama não possui entidades. Desenhe o Modelo Conceitual primeiro.</div>';
+                document.getElementById('sqlOutput').innerText = '-- O diagrama não possui entidades. Desenhe o Modelo Conceitual primeiro.';
+                return;
+            }
+
+            entidadesNodes.forEach(el => {
+                const nome = el.querySelector('.shape-text').innerText.trim().replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+                mapEntidades.set(el, { nome: nome, pk: [], cols: [], fks: [], isWeak: el.classList.contains('fraca') });
+            });
+
+            connections.filter(c => c.isAttributeLine).forEach(c => {
+                const ent = c.from.classList.contains('entidade') && !c.from.classList.contains('associativa') ? c.from : (c.to.classList.contains('entidade') && !c.to.classList.contains('associativa') ? c.to : null);
+                const attr = c.from.classList.contains('atributo') ? c.from : (c.to.classList.contains('atributo') ? c.to : null);
+                
+                if (ent && attr && mapEntidades.has(ent)) {
+                    const table = mapEntidades.get(ent);
+                    const attrName = attr.querySelector('.shape-text').innerText.trim().replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+                    if (attr.classList.contains('derivado')) return; 
+                    if (attr.classList.contains('multivalorado')) { multiValorados.push({ entNode: ent, attrName: attrName }); } 
+                    else if (attr.classList.contains('composto')) {
+                        const fields = JSON.parse(attr.dataset.subFields || '[]');
+                        fields.forEach(sub => { const cleanSub = sub.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase(); if(cleanSub && !cleanSub.startsWith('campo_')) table.cols.push(attrName + '_' + cleanSub); });
+                    } else {
+                        table.cols.push(attrName); if (attr.classList.contains('chave')) table.pk.push(attrName);
+                    }
+                }
+            });
+
+            mapEntidades.forEach(table => { if (table.pk.length === 0) table.pk.push('id_' + table.nome); });
+
+            const relsGroup = new Map();
+            connections.filter(c => !c.isAttributeLine).forEach(c => {
+                const isR1 = c.from.classList.contains('relacionamento') || c.from.classList.contains('associativa');
+                const isR2 = c.to.classList.contains('relacionamento') || c.to.classList.contains('associativa');
+                const isE1 = c.from.classList.contains('entidade') && !c.from.classList.contains('associativa');
+                const isE2 = c.to.classList.contains('entidade') && !c.to.classList.contains('associativa');
+                
+                if (isE1 && isE2) processarRegraNegocio(c.from, c.to, c.card1, c.card2, 'rel_' + mapEntidades.get(c.from).nome + '_' + mapEntidades.get(c.to).nome, mapEntidades, associativas);
+                if (isR1 || isR2) {
+                    const relNode = isR1 ? c.from : c.to; const entNode = isR1 ? c.to : c.from; const card = (c.from === entNode) ? c.card1 : c.card2;
+                    if (!relsGroup.has(relNode)) relsGroup.set(relNode, { nome: relNode.querySelector('.shape-text').innerText.trim().replace(/[^a-zA-Z0-9]/g, '_').toLowerCase(), links: [] });
+                    relsGroup.get(relNode).links.push({ ent: entNode, card: card });
+                }
+            });
+
+            relsGroup.forEach((relData) => { if (relData.links.length === 2) processarRegraNegocio(relData.links[0].ent, relData.links[1].ent, relData.links[0].card, relData.links[1].card, relData.nome, mapEntidades, associativas); });
+
+            let visualHTML = '';
+            const buildTableHTML = (name, rows) => {
+                let html = `<div class="db-table"><div class="db-table-header">${name.toUpperCase()}</div>`;
+                rows.forEach(r => { let classes = 'db-table-row'; if(r.isPk) classes += ' pk'; if(r.isFk) classes += ' fk'; let icon = r.isPk ? '🔑 ' : (r.isFk ? '🔗 ' : '📄 '); html += `<div class="${classes}"><span>${icon}${r.name}</span> <span class="db-type">${r.type}</span></div>`; });
+                return html + `</div>`;
+            };
+
+            mapEntidades.forEach(t => {
+                sql += `CREATE TABLE ${t.nome} (\n`; let colsDef = []; let visualRows = [];
+                t.pk.forEach(p => { colsDef.push(`    ${p} INT PRIMARY KEY AUTO_INCREMENT`); visualRows.push({ name: p, type: 'INT', isPk: true, isFk: false }); });
+                t.cols.forEach(c => { colsDef.push(`    ${c} VARCHAR(150)`); visualRows.push({ name: c, type: 'VARCHAR', isPk: false, isFk: false }); });
+                t.fks.forEach(fk => { colsDef.push(`    ${fk.col} INT`); colsDef.push(`    FOREIGN KEY (${fk.col}) REFERENCES ${fk.refTable}(${fk.pkRef})`); visualRows.push({ name: fk.col, type: 'INT', isPk: false, isFk: true }); });
+                sql += colsDef.join(',\n') + '\n);\n\n'; visualHTML += buildTableHTML(t.nome, visualRows);
+            });
+
+            if (associativas.length > 0) sql += `-- TABELAS ASSOCIATIVAS (N:M)\n`;
+            associativas.forEach(a => {
+                sql += `CREATE TABLE ${a.nome} (\n`; let colsDef = []; let visualRows = [];
+                a.fks.forEach(fk => { colsDef.push(`    id_${fk.refTable} INT`); colsDef.push(`    FOREIGN KEY (id_${fk.refTable}) REFERENCES ${fk.refTable}(${fk.col})`); visualRows.push({ name: 'id_' + fk.refTable, type: 'INT', isPk: true, isFk: true }); });
+                sql += colsDef.join(',\n') + '\n);\n\n'; visualHTML += buildTableHTML(a.nome, visualRows);
+            });
+
+            if (multiValorados.length > 0) sql += `-- ATRIBUTOS MULTIVALORADOS\n`;
+            multiValorados.forEach(m => {
+                const t = mapEntidades.get(m.entNode);
+                sql += `CREATE TABLE ${t.nome}_${m.attrName} (\n    ${m.attrName} VARCHAR(100),\n    id_${t.nome} INT,\n    FOREIGN KEY (id_${t.nome}) REFERENCES ${t.nome}(${t.pk[0]})\n);\n\n`;
+                let visualRows = [ { name: m.attrName, type: 'VARCHAR', isPk: false, isFk: false }, { name: 'id_' + t.nome, type: 'INT', isPk: true, isFk: true } ];
+                visualHTML += buildTableHTML(`${t.nome}_${m.attrName}`, visualRows);
+            });
+
+            document.getElementById('visualTables').innerHTML = visualHTML;
+            document.getElementById('sqlOutput').innerText = sql;
+        }
+
+        function processarRegraNegocio(ent1, ent2, card1, card2, relNome, mapEntidades, associativas) {
+            const c1isMany = isMany(card1); const c2isMany = isMany(card2);
+            const t1 = mapEntidades.get(ent1); const t2 = mapEntidades.get(ent2);
+            if (!t1 || !t2) return;
+            if (c1isMany && c2isMany) associativas.push({ nome: relNome, fks: [ { refTable: t1.nome, col: t1.pk[0] }, { refTable: t2.nome, col: t2.pk[0] } ] });
+            else if (!c1isMany && c2isMany) t2.fks.push({ refTable: t1.nome, col: 'id_' + t1.nome, pkRef: t1.pk[0] });
+            else if (c1isMany && !c2isMany) t1.fks.push({ refTable: t2.nome, col: 'id_' + t2.nome, pkRef: t2.pk[0] });
+            else {
+                if (t1.isWeak) t1.fks.push({ refTable: t2.nome, col: 'id_' + t2.nome, pkRef: t2.pk[0] });
+                else t2.fks.push({ refTable: t1.nome, col: 'id_' + t1.nome, pkRef: t1.pk[0] });
+            }
+        }
+    </script>
+</body>
+</html>
